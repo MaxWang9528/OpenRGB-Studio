@@ -581,6 +581,24 @@ static int common_main(int argc, char* argv[])
     }
 
     /*-----------------------------------------------------*\
+    | Studio: only one GUI instance.  Two copies fight over |
+    | the SMBus and leave RAM sticks dark or undetected.    |
+    \*-----------------------------------------------------*/
+    if(!started_as_service && (ret_flags & RET_FLAG_START_GUI))
+    {
+        HANDLE instance_mutex = CreateMutexW(NULL, TRUE, L"Local\\OpenRGBStudioInstance");
+        DWORD  mutex_error    = GetLastError();
+        if(instance_mutex == NULL || mutex_error == ERROR_ALREADY_EXISTS)
+        {
+            MessageBoxW(NULL,
+                        L"OpenRGB Studio is already running.\n\nOpen it from the tray icon, or end OpenRGB.exe in Task Manager before starting it again.",
+                        L"OpenRGB Studio", MB_OK | MB_ICONINFORMATION);
+            return EXIT_SUCCESS;
+        }
+        /* handle intentionally kept open until the process exits */
+    }
+
+    /*-----------------------------------------------------*\
     | Start timer resolution correction thread              |
     \*-----------------------------------------------------*/
     std::thread * InitializeTimerResolutionThread;
@@ -613,6 +631,21 @@ static int common_main(int argc, char* argv[])
     | closing or if not running the GUI.                    |
     \*-----------------------------------------------------*/
     int exitval = startup(argc, argv, ret_flags);
+
+    /*-----------------------------------------------------*\
+    | Studio: the GUI is gone, so never linger as an        |
+    | invisible process.  If device cleanup hangs (e.g. a   |
+    | stuck SMBus transaction), end the process anyway.     |
+    \*-----------------------------------------------------*/
+    if(ret_flags & RET_FLAG_START_GUI)
+    {
+        std::thread([exitval]()
+        {
+            std::this_thread::sleep_for(std::chrono::seconds(8));
+            LOG_WARNING("[main] Shutdown did not finish within 8 s, terminating");
+            TerminateProcess(GetCurrentProcess(), (UINT)exitval);
+        }).detach();
+    }
 
     /*-----------------------------------------------------*\
     | If running as a service, unregister the service       |
@@ -652,7 +685,7 @@ static int common_main(int argc, char* argv[])
     \*-----------------------------------------------------*/
     DetectionManager::get()->Cleanup();
 
-    LOG_TRACE("OpenRGB finishing with exit code %d", exitval);
+    LOG_INFO("[main] Cleanup finished, exiting with code %d", exitval);
 
     return exitval;
 }

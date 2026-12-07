@@ -16,6 +16,7 @@
 #include <QSessionManager>
 
 #include "OpenRGBDialog.h"
+#include "Studio/StudioWindow.h"
 
 #ifdef __APPLE__
 #include "macutils.h"
@@ -117,6 +118,13 @@ int startup(int argc, char* argv[], unsigned int ret_flags)
 
         dlg.AddClientTab();
 
+        /*-------------------------------------------------*\
+        | Studio front end (presets + layout).  The classic |
+        | dialog stays available from the Studio sidebar.   |
+        \*-------------------------------------------------*/
+        StudioWindow studio(&dlg);
+        dlg.SetTrayWindow(&studio);
+
         if(ret_flags & RET_FLAG_START_MINIMIZED)
         {
 #ifdef _WIN32
@@ -140,7 +148,7 @@ int startup(int argc, char* argv[], unsigned int ret_flags)
         }
         else
         {
-            dlg.show();
+            studio.show();
         }
 
         LOG_TRACE("[main] Ready to exec() the dialog");

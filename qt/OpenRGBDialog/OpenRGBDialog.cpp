@@ -599,7 +599,7 @@ void OpenRGBDialog::closeEvent(QCloseEvent *event)
 {
     ResourceManager::get()->WaitForDetection();
 
-    if (IsMinimizeOnClose() && !this->isHidden() && event->spontaneous())
+    if((IsMinimizeOnClose() || tray_window) && !this->isHidden() && event->spontaneous())
     {
 #ifdef __APPLE__
         MacUtils::ToggleApplicationDocklessState(false);
@@ -1529,6 +1529,10 @@ void OpenRGBDialog::on_Exit()
     | The hide is important, otherwise it won't close when  |
     | minimize on close is enabled                          |
     \*-----------------------------------------------------*/
+    if(tray_window)
+    {
+        tray_window->hide();
+    }
     this->hide();
     trayIcon->hide();
     close();
@@ -1972,8 +1976,32 @@ void OpenRGBDialog::on_SetAllDevices(unsigned char red, unsigned char green, uns
     }
 }
 
+void OpenRGBDialog::ShowTrayTarget(QWidget* w)
+{
+    w->show();
+    if(w->isMinimized())
+    {
+        w->showNormal();
+    }
+    w->raise();
+    w->activateWindow();
+}
+
 void OpenRGBDialog::on_ShowHide()
 {
+    if(tray_window)
+    {
+        if(tray_window->isHidden())
+        {
+            ShowTrayTarget(tray_window);
+        }
+        else
+        {
+            tray_window->hide();
+        }
+        return;
+    }
+
     if(isHidden())
     {
 #ifdef __APPLE__
@@ -2071,6 +2099,15 @@ void OpenRGBDialog::onShowDialogMessage(QString message)
 
 void OpenRGBDialog::on_ReShow(QSystemTrayIcon::ActivationReason reason)
 {
+    if(tray_window)
+    {
+        if(reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
+        {
+            ShowTrayTarget(tray_window);
+        }
+        return;
+    }
+
     if (reason == QSystemTrayIcon::DoubleClick)
     {
         if (isHidden())

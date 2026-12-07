@@ -231,7 +231,9 @@ void DetectionManager::Cleanup()
     LOG_INFO("[%s] Cleaning up detected devices", DETECTIONMANAGER);
 
     ProcessPreDetectionHooks();
+    LOG_INFO("[%s] Pre-detection hooks done", DETECTIONMANAGER);
     ProcessCleanup();
+    LOG_INFO("[%s] Cleanup done", DETECTIONMANAGER);
 }
 
 std::vector<RGBController*>& DetectionManager::GetRGBControllers()
@@ -1781,6 +1783,7 @@ void DetectionManager::ProcessCleanup()
     \*-----------------------------------------------------*/
     for(RGBController* rgb_controller : rgb_controllers_copy)
     {
+        LOG_DEBUG("[%s] Deleting controller %s", DETECTIONMANAGER, rgb_controller->GetName().c_str());
         delete rgb_controller;
     }
 

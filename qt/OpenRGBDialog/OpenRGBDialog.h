@@ -50,6 +50,9 @@ public:
 
     void AddClientTab();
     void AddI2CToolsPage();
+
+    /* Studio: tray Show/Hide targets this window, and closing either window just hides it */
+    void SetTrayWindow(QWidget* window) { tray_window = window; }
     void AddServerTab();
 
     void AddPlugin(OpenRGBPluginEntry* plugin);
@@ -74,6 +77,9 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
 
 private:
+    QWidget*                        tray_window         = nullptr;
+    void                            ShowTrayTarget(QWidget* w);
+
     /*-----------------------------------------------------*\
     | Context string                                        |
     \*-----------------------------------------------------*/
